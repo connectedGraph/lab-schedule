@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>智能打扫日历</title>
+    <style>
+        :root {
+            --primary: #007AFF; /* iOS 蓝 */
+            --primary-dark: #0056b3;
+            --bg-color: #f2f2f7; /* iOS 默认灰色背景 */
+            --card-bg: #ffffff;
+            --text-main: #1c1c1e;
+            --text-sub: #8e8e93;
+            --border-radius-lg: 24px;
+            --border-radius-md: 16px;
+        }
+
+        /* 基础重置 */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent; /* 消除点击闪烁 */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px 16px 40px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 顶部标题区 */
+        .header {
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+        .header p {
+            margin: 6px 0 0;
+            color: var(--text-sub);
+            font-size: 15px;
+        }
+
+        /* 卡片通用样式 */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius-lg);
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+        }
+
+        /* 日期导航控制 */
+        .date-control {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .icon-btn {
+            background: #f2f2f7;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .icon-btn:active {
+            transform: scale(0.9);
+            background: #e5e5ea;
+        }
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--text-main);
+        }
+        
+        .date-info {
+            text-align: center;
+            flex-grow: 1;
+        }
+        .date-info h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .date-info span {
+            display: block;
+            margin-top: 4px;
+            font-size: 14px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* 房间显示区 */
+        .rooms-section h3 {
+            margin: 0 0 16px;
+            font-size: 16px;
+            color: var(--text-sub);
+            font-weight: 600;
+            text-align: center;
+        }
+        .room-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+        .room-tag {
+            background: linear-gradient(135deg, #e5f0ff 0%, #cce0ff 100%);
+            color: var(--primary-dark);
+            padding: 18px 28px;
+            border-radius: var(--border-radius-md);
+            font-size: 26px;
+            font-weight: 800;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.15);
+            letter-spacing: 1px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: var(--text-sub);
+            padding: 30px 0;
+            font-size: 16px;
+        }
+        .empty-state .emoji {
+            font-size: 40px;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        /* 底部操作按钮 */
+        .action-group {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 18px;
+            border-radius: var(--border-radius-md);
+            font-size: 18px;
+            font-weight: 700;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(0, 122, 255, 0.3);
+        }
+        .btn-primary:active {
+            background: var(--primary-dark);
+            transform: translateY(2px);
+            box-shadow: 0 4px 10px rgba(0, 122, 255, 0.3);
+        }
+        .btn-secondary {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid #e5e5ea;
+        }
+        .btn-secondary:active {
+            background: #f2f2f7;
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>实验室打扫指引</h1>
+        <p>快速确认排班，一键前往钉钉打卡</p>
+    </div>
+
+    <div class="card">
+        <div class="date-control">
+            <button class="icon-btn" onclick="changeDate(-1)" aria-label="前一天">
+                <svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>
+            </button>
+            <div class="date-info">
+                <h2 id="displayDate">--月--日</h2>
+                <span id="displayWeek">加载中...</span>
+            </div>
+            <button class="icon-btn" onclick="changeDate(1)" aria-label="后一天">
+                <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+            </button>
+        </div>
+        
+        <hr style="border: none; border-top: 1px solid #f2f2f7; margin: 24px 0;">
+
+        <div class="rooms-section">
+            <h3 id="cardTitle">今日任务</h3>
+            <div class="room-grid" id="roomContainer">
+                </div>
+        </div>
+    </div>
+
+    <div class="action-group">
+        <a href="dingtalk://dingtalkclient/page/link?url=https%3A%2F%2Flogin.dingtalk.com%2Foauth2%2Fchallenge.htm%3Fredirect_uri%3Dhttps%253A%252F%252Falidocs.dingtalk.com%252Fdingtalk_sso_call_back%253Fcontinue%253Dhttps%25253A%25252F%25252Falidocs.dingtalk.com%25252Fnotable%25252Fshare%25252Fform%25252Fv011wvqreb3GobM2nak_dv19yqvsgs3oebp3pcjys_1qX0QQ0%26response_type%3Dcode%26client_id%3Ddingoaxhhpeq7is6j1sapz%26scope%3Dopenid" class="btn btn-primary">
+            立即去打卡 ✨
+        </a>
+        <button class="btn btn-secondary" onclick="goToToday()">回到今天</button>
+    </div>
+</div>
+
+<script>
+    // === 课表数据 ===
+    const scheduleData = {"meta":{"campus":"浙江万里学院东校区","school_year":"2025-2026","semester":2,"course":"大物理A实验","college":"信智学院"},"weeks":[9,10,11,12,13,14,15,16],"intro_week":9,"row_schema":["classes","group","weekday","sections","teachers","rooms_by_week"],"experiment_schema":["no","room","name"],"experiments":[[1,1315,"弦线上驻波"],[2,1316,"霍尔效应及磁场测量"],[3,1415,"转动惯量"],[4,1416,"静态拉伸法测金属丝杨氏模量"],[5,1515,"声速的测量"],[6,1516,"示波器的原理和使用"],[7,1216,"红外物理特性及应用"]],"rows":[[["人工智能25A1","人工智能25A2"],1,"一","6-8",["陆樟献"],[1316,1316,1416,1415,1516,1515,1216,1315]],[["物联网25A2"],2,"二","3-5",["陈善飞","王正良"],[1315,1315,1316,1416,1415,1516,1515,1216]],[["物联网25A1"],3,"二","3-5",["毛长丹"],[1416,1416,1415,1516,1515,1216,1315,1316]],[["人工智能25A2"],4,"二","6-8",["毛长丹"],[1416,1416,1415,1516,1515,1216,1315,1316]],[["人工智能25A1"],5,"二","6-8",["顾邦明"],[1315,1315,1316,1416,1415,1516,1515,1216]],[["机电25A1"],6,"二","6-8",["陆樟献"],[1316,1316,1416,1415,1516,1515,1216,1315]],[["机电25A1"],7,"三","3-5",["顾邦明"],[1315,1315,1316,1416,1415,1516,1515,1216]],[["影像工程25A1"],8,"三","3-5",["祁敬娟"],[1316,1316,1416,1415,1516,1515,1216,1315]],[["电气25A1"],9,"三","6-8",["顾邦明"],[1315,1315,1316,1416,1415,1516,1515,1216]],[["网安25A1","网安25A2"],10,"三","6-8",["祁敬娟"],[1316,1316,1416,1415,1516,1515,1216,1315]],[["电子25A1"],11,"三","6-8",["毛长丹"],[1416,1416,1415,1516,1515,1216,1315,1316]],[["电子25A2"],12,"四","3-5",["陆樟献"],[1316,1316,1416,1415,1516,1515,1216,1315]],[["网安25A1"],13,"四","6-8",["毛长丹"],[1315,1315,1316,1416,1415,1516,1515,1216]],[["网安25A2"],14,"四","6-8",["陈善飞","王正良"],[1416,1416,1415,1516,1515,1216,1315,1316]],[["电子25A1","电子25A2"],15,"四","6-8",["刘金霞"],[1415,1415,1516,1515,1216,1315,1316,1416]],[["电气25A2"],16,"四","6-8",["陆樟献"],[1316,1316,1416,1415,1516,1515,1216,1315]],[["物联网25A1","物联网25A2"],17,"四","6-8",["顾邦明"],[1216,1516,1515,1216,1315,1316,1416,1415]],[["影像工程25A2"],17,"五","3-5",["陈善飞","王正良"],[1416,1416,1415,1516,1515,1216,1315,1316]]]};
+
+    // === 日期基础逻辑 ===
+    const BASE_DATE = new Date(2026, 3, 27); // 2026.4.27
+    const CHINESE_WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
+    const TOTAL_WEEKS = scheduleData.weeks.length;
+
+    let targetDate = new Date(); 
+
+    function getDaysDiff(d1, d2) {
+        const date1 = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate());
+        const date2 = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate());
+        return Math.round((date2 - date1) / (1000 * 60 * 60 * 24));
+    }
+
+    function updateUI() {
+        const today = new Date();
+        const isToday = getDaysDiff(today, targetDate) === 0;
+
+        // 1. 文本更新
+        document.getElementById('cardTitle').innerText = isToday ? "今日目标" : "该日目标";
+
+        const year = targetDate.getFullYear();
+        const month = targetDate.getMonth() + 1;
+        const date = targetDate.getDate();
+        const dayIndex = targetDate.getDay(); 
+        const weekDayStr = CHINESE_WEEKDAYS[dayIndex];
+        
+        document.getElementById('displayDate').innerText = `${year}年${month}月${date}日`;
+
+        // 2. 数据计算
+        const diffDays = getDaysDiff(BASE_DATE, targetDate);
+        let scheduleRooms = new Set();
+        let weekInfoStr = "";
+
+        if (diffDays < 0 || diffDays >= TOTAL_WEEKS * 7) {
+            weekInfoStr = `周${weekDayStr} (非排课周期)`;
+            renderRooms([]); 
+        } else {
+            const weekIndex = Math.floor(diffDays / 7);
+            const actualWeek = scheduleData.weeks[weekIndex];
+            weekInfoStr = `第 ${actualWeek} 周 · 周${weekDayStr}`;
+
+            scheduleData.rows.forEach(row => {
+                const rowWeekday = row[2];
+                const rowRoomsByWeek = row[5];
+                if (rowWeekday === weekDayStr) {
+                    const roomNumber = rowRoomsByWeek[weekIndex];
+                    if (roomNumber) scheduleRooms.add(roomNumber);
+                }
+            });
+            renderRooms(Array.from(scheduleRooms).sort());
+        }
+        
+        document.getElementById('displayWeek').innerText = weekInfoStr;
+    }
+
+    function renderRooms(rooms) {
+        const container = document.getElementById('roomContainer');
+        container.innerHTML = '';
+
+        if (rooms.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <span class="emoji">🏝️</span>
+                    该日无实验，尽情休息吧
+                </div>`;
+            return;
+        }
+
+        rooms.forEach(room => {
+            const tag = document.createElement('div');
+            tag.className = 'room-tag';
+            tag.innerText = room;
+            container.appendChild(tag);
+        });
+    }
+
+    function changeDate(days) {
+        targetDate.setDate(targetDate.getDate() + days);
+        updateUI();
+    }
+
+    function goToToday() {
+        targetDate = new Date();
+        updateUI();
+    }
+
+    window.onload = updateUI;
+</script>
+</body>
+</html>
